@@ -41,3 +41,34 @@ checks['worker applies commands in order and drops stale ones'] = async ({ page,
   assert.equal(r.cells, 10);
   assert.ok(Math.abs(r.rise - 3000) < 1, r.rise);
 };
+
+// RGB of one screen pixel (a 1×1 PNG: every PNG filter leaves a lone pixel's bytes raw).
+import { inflateSync } from 'node:zlib';
+export async function pixel(page, x, y) {
+  const png = await page.screenshot({ clip: { x, y, width: 1, height: 1 } });
+  const parts = [];
+  for (let o = 8; o < png.length; o += 12 + png.readUInt32BE(o)) {
+    if (png.toString('latin1', o + 4, o + 8) === 'IDAT') parts.push(png.subarray(o + 8, o + 8 + png.readUInt32BE(o)));
+  }
+  const raw = inflateSync(Buffer.concat(parts));
+  return [raw[1], raw[2], raw[3]];
+}
+const ready = async (page, base) => {
+  await page.goto(`${base}/`);
+  await page.waitForFunction(() => window.__app?.planet, null, { timeout: 20000 });
+  await page.waitForTimeout(300);
+};
+
+checks['globe renders'] = async ({ page, base, errors, assert }) => {
+  await ready(page, base);
+  const [r, g, b] = await pixel(page, 512, 384);
+  assert.ok(Math.abs(r - 0x05) + Math.abs(g - 0x07) + Math.abs(b - 0x0d) > 30, `centre pixel is background: ${[r, g, b]}`);
+  assert.deepEqual(errors, []);
+};
+
+checks['pick'] = async ({ page, base, assert }) => {
+  await ready(page, base);
+  const r = await page.evaluate(() => [window.__view.pick(512, 384), window.__view.pick(5, 5)]);
+  assert.ok(Number.isInteger(r[0]) && r[0] >= 0, r[0]);
+  assert.equal(r[1], null);
+};
