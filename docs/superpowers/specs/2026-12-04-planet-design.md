@@ -147,10 +147,12 @@ Each phase ends in something playable and deployable.
 - **Saves:** carry a schema version. Incompatible saves are rejected with a message until the
   format stabilises; no migrations before then.
 
-## Open (awaiting user)
-- Target iPad model and frame rate.
-- Extinction: does an empty planet stay empty, or does the world reseed tribes?
-- Can AI nations use nukes and planet-scale spells without the player?
+## Decided by user after review
+- **Target:** M1 iPad Pro at 60 fps. This sets cell count, individual cap and effects budget.
+- **Extinction:** an empty planet stays empty until the player spawns someone. The
+  anti-stagnation pressure only acts on living nations.
+- **AI escalation:** AI nations can use nukes and planet-scale spells on their own; the world
+  can wreck itself.
 
 ## Left to the builder
 Exact formulas and balance numbers, grid cell count after perf testing, file layout,
