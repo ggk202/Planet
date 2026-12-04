@@ -108,3 +108,62 @@ checks['inspect'] = async ({ page, base, assert }) => {
   const { BIOMES } = await import('../src/sim/biomes.js');
   assert.ok(text.includes(BIOMES[biome].name), text);
 };
+
+checks['storage roundtrip'] = async ({ page, base, assert }) => {
+  await blank(page, base);
+  const r = await page.evaluate(async () => {
+    const s = await import('/src/storage.js');
+    const saved = await s.saveWorld('w1', 'World 1', { schemaVersion: 1, seed: 3, k: 8, elevation: new Float32Array([1, 2]), rainfall: new Float32Array([0.5, 0.5]) });
+    const list = await s.listWorlds();
+    const loaded = await s.loadWorld('w1');
+    await s.deleteWorld('w1');
+    const after = await s.listWorlds();
+    return { saved: saved.ok, names: list.value.map((w) => w.name), seed: list.value[0].seed, elev: Array.from(loaded.value.elevation), isF32: loaded.value.elevation instanceof Float32Array, after: after.value.length };
+  });
+  assert.deepEqual(r, { saved: true, names: ['World 1'], seed: 3, elev: [1, 2], isF32: true, after: 0 });
+};
+
+checks['storage failure is non-fatal'] = async ({ page, base, assert }) => {
+  await blank(page, base);
+  const r = await page.evaluate(async () => {
+    indexedDB.open = () => { throw new Error('blocked'); };
+    const s = await import('/src/storage.js');
+    return [await s.saveWorld('x', 'X', {}), await s.listWorlds(), await s.loadWorld('x')].map((x) => x.ok);
+  });
+  assert.deepEqual(r, [false, false, false]);
+};
+
+checks['save and load world'] = async ({ page, base, assert }) => {
+  await ready(page, base);
+  const { c, e } = await elevAtCentre(page);
+  await page.click('button[aria-label="Raise"]');
+  await page.mouse.click(512, 384);
+  await page.waitForFunction(([c, e]) => window.__app.planet.elevation[c] > e + 299, [c, e]);
+  await page.click('button[aria-label="Save"]');
+  await page.waitForFunction(() => /Saved/.test(document.getElementById('toast').textContent));
+  const seed = await page.evaluate(() => window.__app.seed);
+  await page.click('button[aria-label="New world"]');
+  await page.waitForFunction((s) => window.__app.seed !== s && window.__app.worldGen === window.__app.pendingGen, seed);
+  await page.click('button[aria-label="Load"]');
+  await page.click(`.world-item >> text=Seed ${seed}`);
+  await page.waitForFunction((s) => window.__app.seed === s && window.__app.worldGen === window.__app.pendingGen, seed);
+  assert.ok(Math.abs((await page.evaluate((c) => window.__app.planet.elevation[c], c)) - e - 300) <= 1);
+};
+
+checks['new world mid-generation'] = async ({ page, base, assert }) => {
+  await ready(page, base);
+  await page.evaluate(() => { window.__app.generate(11, 128); window.__app.generate(12, 32); });
+  await page.waitForFunction(() => window.__app.worldGen === window.__app.pendingGen, null, { timeout: 30000 });
+  await page.waitForTimeout(500);
+  assert.deepEqual(await page.evaluate(() => [window.__app.grid.count, window.__app.seed]), [10242, 12]);
+};
+
+checks['bad save rejected'] = async ({ page, base, assert }) => {
+  await ready(page, base);
+  const before = await page.evaluate(() => window.__app.seed);
+  await page.setInputFiles('#import', { name: 'bad.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ schemaVersion: 2, seed: 1, k: 64, elevation: '', rainfall: '' })) });
+  await page.waitForFunction(() => /version/.test(document.getElementById('toast').textContent));
+  await page.setInputFiles('#import', { name: 'junk.json', mimeType: 'application/json', buffer: Buffer.from('{nope') });
+  await page.waitForFunction(() => /not a planet/.test(document.getElementById('toast').textContent));
+  assert.equal(await page.evaluate(() => window.__app.seed), before);
+};

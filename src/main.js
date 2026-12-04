@@ -1,35 +1,54 @@
 import { createScene } from './render/scene.js';
 import { mountToolbar } from './ui/toolbar.js';
 import { mountInspector } from './ui/inspector.js';
+import { mountTopbar, randomSeed } from './ui/topbar.js';
+import { saveWorld } from './storage.js';
 
+const AUTOSAVE_MS = 60000;
 const view = createScene(document.getElementById('view'));
 const worker = new Worker(new URL('./sim/worker.js', import.meta.url), { type: 'module' });
+let snapshotWaiters = [];
 
 // pendingGen = newest world requested; worldGen = world on screen (commands target it).
 export const app = {
-  pendingGen: 0, worldGen: 0, grid: null, planet: null, onError: (msg) => console.warn(msg),
-  generate(seed, k = 64) { app.seed = seed; worker.postMessage({ type: 'generate', gen: ++app.pendingGen, seed, k }); },
+  pendingGen: 0, worldGen: 0, grid: null, planet: null, seed: 0, worldId: null, dirty: false,
+  generate(seed, k = 64) { app.nextId = `world-${Date.now()}`; worker.postMessage({ type: 'generate', gen: ++app.pendingGen, seed, k }); },
+  load(data, id = `world-${Date.now()}`) { app.nextId = id; worker.postMessage({ type: 'load', gen: ++app.pendingGen, data }); },
   send(cmd) { worker.postMessage({ type: 'command', gen: app.worldGen, cmd }); },
+  snapshot() { return new Promise((resolve) => { snapshotWaiters.push(resolve); worker.postMessage({ type: 'save', gen: app.worldGen }); }); },
+  async save({ quiet = false } = {}) {
+    const data = await app.snapshot(), r = await saveWorld(app.worldId, `Seed ${data.seed}`, data);
+    if (r.ok) app.dirty = false;
+    if (!quiet || !r.ok) topbar.toast(r.ok ? 'Saved' : `Save failed: ${r.error}`);
+    return r;
+  },
 };
 
 worker.onmessage = ({ data: m }) => {
   if (m.type === 'world') {
     if (m.gen !== app.pendingGen) return; // a newer world was requested meanwhile
-    Object.assign(app, { worldGen: m.gen, grid: m.grid, planet: m.planet });
+    Object.assign(app, { worldGen: m.gen, grid: m.grid, planet: m.planet, seed: m.planet.seed, worldId: app.nextId, dirty: false });
     view.setWorld(m.grid, m.planet);
+    topbar.setWorld(m.planet.seed, m.grid.k);
   } else if (m.type === 'cells') {
-    if (m.gen === app.worldGen) view.updateCells(m);
+    if (m.gen === app.worldGen) { view.updateCells(m); app.dirty = true; }
+  } else if (m.type === 'saved') {
+    const waiters = snapshotWaiters; snapshotWaiters = [];
+    for (const w of waiters) w(m.data);
   } else if (m.type === 'error') {
-    if (m.gen === app.pendingGen) app.onError(m.message);
+    if (m.gen === app.pendingGen) topbar.toast(m.message);
   }
 };
 
 const ui = document.getElementById('ui');
 const inspector = mountInspector(ui);
+const topbar = mountTopbar(ui, app);
 mountToolbar(ui, { send: (cmd) => app.send(cmd), scene: view, onInspect: (cell) => inspector.show(cell, app.planet) });
+setInterval(() => { if (app.dirty) app.save({ quiet: true }); }, AUTOSAVE_MS);
 
 window.__app = app;
 window.__view = view;
 const urlSeed = Number(new URLSearchParams(location.search).get('seed'));
-app.generate(Number.isInteger(urlSeed) && urlSeed > 0 ? urlSeed : Math.floor(Math.random() * 1e9));
+app.generate(Number.isInteger(urlSeed) && urlSeed > 0 ? urlSeed : randomSeed());
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch((e) => console.warn('service worker:', e));
 window.__booted = true;

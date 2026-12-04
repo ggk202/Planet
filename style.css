@@ -8,9 +8,17 @@ button { font: inherit; color: inherit; background: rgba(255, 255, 255, 0.08); b
 button.on { background: #2f6fb0; border-color: #6fb0ff; }
 #tools { position: fixed; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; gap: 6px; padding: 6px; font-size: 22px; }
 .hint { position: fixed; left: 50%; bottom: calc(76px + env(safe-area-inset-bottom)); transform: translateX(-50%); font-size: 13px; opacity: 0.8; pointer-events: none !important; text-shadow: 0 1px 3px #000; }
-#inspector { position: fixed; right: 12px; top: 64px; width: 220px; padding: 10px 12px; }
+#inspector { position: fixed; right: 12px; top: 128px; width: 220px; padding: 10px 12px; }
 #inspector h3 { margin: 0 0 6px; font-size: 16px; }
 #inspector .row { display: flex; justify-content: space-between; padding: 2px 0; }
 #inspector .muted { opacity: 0.5; font-size: 12px; margin-top: 6px; }
 #inspector .close { position: absolute; right: 6px; top: 6px; min-width: 32px; min-height: 32px; }
 [hidden] { display: none !important; }
+#topbar { position: fixed; top: calc(10px + env(safe-area-inset-top)); left: 12px; right: 12px; margin: 0 auto; width: fit-content; display: flex; gap: 6px; padding: 6px; align-items: center; flex-wrap: wrap; justify-content: center; }
+#topbar input, #topbar select { height: 44px; border-radius: 10px; border: 1px solid rgba(255,255,255,.15); background: rgba(0,0,0,.3); color: inherit; font: inherit; padding: 0 8px; }
+#topbar input { width: 150px; }
+#worlds { position: fixed; top: 84px; left: 50%; transform: translateX(-50%); width: min(420px, calc(100vw - 24px)); max-height: 60vh; overflow: auto; padding: 8px; display: grid; gap: 6px; }
+#worlds .row { display: flex; gap: 6px; }
+#worlds .world-item { flex: 1; text-align: left; padding: 0 10px; }
+.muted { opacity: 0.6; }
+.toast { position: fixed; top: 84px; left: 50%; transform: translateX(-50%); padding: 10px 16px; max-width: calc(100vw - 24px); pointer-events: none !important; }
