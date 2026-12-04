@@ -24,7 +24,7 @@ export function createGlobe(grid, planet) {
   };
   for (let i = 0; i < count; i++) write(i, planet.elevation[i], planet.biome[i], planet.river[i]);
   geo.computeVertexNormals();
-  geo.computeBoundingSphere();
+  geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), surfaceRadius(8000) + 0.01); // fixed: edits can raise peaks up to 8000 m
 
   const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true }));
   return {

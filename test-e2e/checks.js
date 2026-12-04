@@ -167,3 +167,48 @@ checks['bad save rejected'] = async ({ page, base, assert }) => {
   await page.waitForFunction(() => /not a planet/.test(document.getElementById('toast').textContent));
   assert.equal(await page.evaluate(() => window.__app.seed), before);
 };
+
+checks['failed load during pending generation keeps editing alive'] = async ({ page, base, assert }) => {
+  await ready(page, base);
+  await page.evaluate(() => { window.__app.generate(5, 32); window.__app.load({ schemaVersion: 2, k: 64 }); });
+  await page.waitForFunction(() => window.__app.worldGen === window.__app.pendingGen, null, { timeout: 15000 });
+  const { c, e } = await elevAtCentre(page);
+  await page.evaluate((c) => window.__app.send({ tool: 'raise', cell: c, radiusKm: 50 }), c);
+  await page.waitForFunction(([c, e]) => window.__app.planet.elevation[c] > e + 299, [c, e], { timeout: 5000 });
+  assert.equal(await page.evaluate(() => window.__app.seed), 5);
+};
+
+checks['snapshot answers even while a world is generating'] = async ({ page, base, assert }) => {
+  await ready(page, base);
+  const r = await page.evaluate(async () => {
+    window.__app.generate(6, 32);
+    const first = await Promise.race([window.__app.snapshot(), new Promise((r) => setTimeout(() => r('hung'), 5000))]);
+    return first === null ? 'null' : first === 'hung' ? 'hung' : first.seed;
+  });
+  assert.notEqual(r, 'hung');
+  assert.notEqual(r, 6); // a stale request must not be answered with the next world
+};
+
+checks['new world saves unsaved edits first'] = async ({ page, base, assert }) => {
+  await ready(page, base);
+  const seed = await page.evaluate(() => window.__app.seed);
+  await page.click('button[aria-label="Raise"]');
+  await page.mouse.click(512, 384);
+  await page.waitForFunction(() => window.__app.dirty);
+  await page.click('button[aria-label="New world"]');
+  await page.waitForFunction((s) => window.__app.seed !== s && window.__app.worldGen === window.__app.pendingGen, seed);
+  const names = await page.evaluate(async () => (await (await import('/src/storage.js')).listWorlds()).value.map((w) => w.name));
+  assert.ok(names.includes(`Seed ${seed}`), names.join());
+};
+
+checks['pick hits the mountain you see'] = async ({ page, base, assert }) => {
+  await ready(page, base);
+  const c = await page.evaluate(() => window.__view.pick(512, 384));
+  await page.evaluate((c) => { for (let i = 0; i < 50; i++) window.__app.send({ tool: 'raise', cell: c, radiusKm: 120 }); }, c);
+  await page.waitForFunction((c) => window.__app.planet.elevation[c] > 7000, c);
+  await page.mouse.move(512, 384); await page.mouse.down(); await page.mouse.move(512, 250, { steps: 8 }); await page.mouse.up();
+  await page.waitForTimeout(1500);
+  const [x, y] = await page.evaluate((c) => window.__view.project(c), c);
+  const got = await page.evaluate(([x, y]) => window.__view.pick(x, y), [x, y]);
+  assert.equal(got, c, JSON.stringify({ x, y, got, c, elev: await page.evaluate(([a, b]) => [window.__app.planet.elevation[a], window.__app.planet.elevation[b]], [c, got]) }));
+};

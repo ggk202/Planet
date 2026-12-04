@@ -1,6 +1,6 @@
 import { RADIUS_KM, recomputeCells, computeRivers } from './planet.js';
 
-const RAISE_M = 300, CRATER_M = 2500, RIM_M = 400, FOREST_RAIN = 0.7;
+const MIN_M = -6000, MAX_M = 8000, RAISE_M = 300, CRATER_M = 2500, RIM_M = 400, FOREST_RAIN = 0.7;
 const smooth = (t) => t * t * (3 - 2 * t);
 
 // Cells within radiusKm (great-circle) of center, found by BFS; weight falls off smoothly to 0 at the edge.
@@ -34,7 +34,10 @@ export function applyCommand(grid, planet, cmd) {
   const edit = EDITS[cmd.tool];
   if (!edit || !(cmd.cell >= 0 && cmd.cell < grid.count)) return new Uint32Array(0);
   const cells = brushCells(grid, cmd.cell, cmd.radiusKm);
-  for (const [i, w, d] of cells) edit(planet, i, w, cmd.radiusKm > 0 ? d / cmd.radiusKm : 0);
+  for (const [i, w, d] of cells) {
+    edit(planet, i, w, cmd.radiusKm > 0 ? d / cmd.radiusKm : 0);
+    planet.elevation[i] = Math.min(MAX_M, Math.max(MIN_M, planet.elevation[i])); // camera minDistance assumes ≤ 8000 m
+  }
   const changed = new Set(cells.map(([i]) => i));
   recomputeCells(grid, planet, changed);
   const before = Uint8Array.from(planet.river);

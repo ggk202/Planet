@@ -68,3 +68,10 @@ test('changed ids are sorted and include river changes', () => {
   for (let i = 1; i < ids.length; i++) assert.ok(ids[i] > ids[i - 1]);
   for (let i = 0; i < grid.count; i++) if (p.river[i] !== before[i]) assert.ok(ids.includes(i));
 });
+
+test('elevation stays within [-6000, 8000] m', () => {
+  const p = fresh();
+  for (let n = 0; n < 40; n++) applyCommand(grid, p, { tool: 'raise', cell: 3, radiusKm: 100 });
+  for (let n = 0; n < 80; n++) applyCommand(grid, p, { tool: 'lower', cell: 900, radiusKm: 100 });
+  for (const e of p.elevation) assert.ok(e >= -6000 && e <= 8000, e);
+});

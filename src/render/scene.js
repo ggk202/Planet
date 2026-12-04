@@ -54,12 +54,10 @@ export function createScene(canvas) {
     const rect = canvas.getBoundingClientRect();
     ndc.set(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
     ray.setFromCamera(ndc, camera);
-    const o = ray.ray.origin, d = ray.ray.direction; // ray–unit-sphere: t² + 2(o·d)t + |o|²−1 = 0
-    const b = o.dot(d), disc = b * b - (o.lengthSq() - 1);
-    if (disc < 0) return null;
-    const t = -b - Math.sqrt(disc);
-    if (t < 0) return null;
-    const p = o.clone().addScaledVector(d, t);
+    // Terrain first (mountains stand up to 6% above sea level); water sphere for the sea.
+    const hit = ray.intersectObjects([globe.mesh, water], false)[0];
+    if (!hit) return null;
+    const p = hit.point.normalize();
     return (lastCell = cellAt(grid, p.x, p.y, p.z, lastCell));
   }
 
@@ -104,6 +102,12 @@ export function createScene(canvas) {
     },
     canvas,
     pick,
+    // Screen position of a cell's surface (client px); stage 2 labels will reuse this.
+    project(cell) {
+      const r = Math.max(1, surfaceRadius(planet.elevation[cell])), rect = canvas.getBoundingClientRect();
+      const v = new THREE.Vector3(grid.pos[3 * cell], grid.pos[3 * cell + 1], grid.pos[3 * cell + 2]).multiplyScalar(r).project(camera);
+      return [rect.left + (v.x + 1) / 2 * rect.width, rect.top + (1 - v.y) / 2 * rect.height];
+    },
     altitudeKm: () => altitude() * RADIUS_KM,
     flash,
   };

@@ -44,6 +44,7 @@ export function mountTopbar(root, app) {
   }
   async function download() {
     const data = await app.snapshot();
+    if (!data) return toast('The world is still being made; try again in a moment.');
     const a = h('a', { href: URL.createObjectURL(new Blob([toJSON(data)], { type: 'application/json' })), download: `planet-${data.seed}.json` });
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
