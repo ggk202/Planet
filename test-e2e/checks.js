@@ -72,3 +72,39 @@ checks['pick'] = async ({ page, base, assert }) => {
   assert.ok(Number.isInteger(r[0]) && r[0] >= 0, r[0]);
   assert.equal(r[1], null);
 };
+
+const elevAtCentre = (page) => page.evaluate(() => { const c = window.__view.pick(512, 384); return { c, e: window.__app.planet.elevation[c] }; });
+
+checks['raise via tap'] = async ({ page, base, assert, errors }) => {
+  await ready(page, base);
+  const { c, e } = await elevAtCentre(page);
+  await page.click('button[aria-label="Raise"]');
+  await page.mouse.click(512, 384);
+  await page.mouse.click(512, 384);
+  await page.waitForFunction(([c, e]) => window.__app.planet.elevation[c] >= e + 599, [c, e], { timeout: 5000 });
+  assert.ok(Math.abs((await page.evaluate((c) => window.__app.planet.elevation[c], c)) - e - 600) <= 1);
+  assert.deepEqual(errors, []);
+};
+
+checks['rapid taps'] = async ({ page, base, assert }) => {
+  await ready(page, base);
+  const { c, e } = await elevAtCentre(page);
+  await page.click('button[aria-label="Raise"]');
+  await page.evaluate(() => {
+    const cv = document.getElementById('view'), o = { clientX: 512, clientY: 384, isPrimary: true, bubbles: true, pointerId: 1 };
+    for (let i = 0; i < 10; i++) { cv.dispatchEvent(new PointerEvent('pointerdown', o)); cv.dispatchEvent(new PointerEvent('pointerup', o)); }
+  });
+  await page.waitForFunction(([c, e]) => window.__app.planet.elevation[c] >= e + 2999, [c, e], { timeout: 5000 });
+  assert.ok(Math.abs((await page.evaluate((c) => window.__app.planet.elevation[c], c)) - e - 3000) <= 1);
+};
+
+checks['inspect'] = async ({ page, base, assert }) => {
+  await ready(page, base);
+  await page.click('button[aria-label="Inspect"]');
+  await page.mouse.click(512, 384);
+  const text = await page.textContent('#inspector');
+  for (const s of ['Elevation', ' m', 'Temperature', '°C', 'Rainfall', '%', 'River', 'Ley']) assert.ok(text.includes(s), `missing ${s}: ${text}`);
+  const biome = await page.evaluate(() => window.__app.planet.biome[window.__view.pick(512, 384)]);
+  const { BIOMES } = await import('../src/sim/biomes.js');
+  assert.ok(text.includes(BIOMES[biome].name), text);
+};

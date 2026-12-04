@@ -16,7 +16,7 @@ export function createGlobe(grid, planet) {
   const P = geo.attributes.position, C = geo.attributes.color;
 
   const write = (i, elev, biome, river) => {
-    const r = surfaceRadius(elev);
+    const r = elev >= 0 ? Math.max(surfaceRadius(elev), 1.001) : Math.min(surfaceRadius(elev), 0.998); // keep clear of the faceted water sphere
     P.setXYZ(i, pos[3 * i] * r, pos[3 * i + 1] * r, pos[3 * i + 2] * r);
     tmp.setHex(BIOMES[biome].color);
     if (river) tmp.lerp(RIVER, 0.6);

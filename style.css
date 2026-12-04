@@ -3,3 +3,14 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #05070d; col
 #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 #ui { position: fixed; inset: 0; pointer-events: none; }
 #ui > * { pointer-events: auto; }
+.panel { background: rgba(14, 20, 30, 0.82); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 12px; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+button { font: inherit; color: inherit; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 10px; min-width: 44px; min-height: 44px; cursor: pointer; }
+button.on { background: #2f6fb0; border-color: #6fb0ff; }
+#tools { position: fixed; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; gap: 6px; padding: 6px; font-size: 22px; }
+.hint { position: fixed; left: 50%; bottom: calc(76px + env(safe-area-inset-bottom)); transform: translateX(-50%); font-size: 13px; opacity: 0.8; pointer-events: none !important; text-shadow: 0 1px 3px #000; }
+#inspector { position: fixed; right: 12px; top: 64px; width: 220px; padding: 10px 12px; }
+#inspector h3 { margin: 0 0 6px; font-size: 16px; }
+#inspector .row { display: flex; justify-content: space-between; padding: 2px 0; }
+#inspector .muted { opacity: 0.5; font-size: 12px; margin-top: 6px; }
+#inspector .close { position: absolute; right: 6px; top: 6px; min-width: 32px; min-height: 32px; }
+[hidden] { display: none !important; }

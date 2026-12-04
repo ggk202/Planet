@@ -38,13 +38,13 @@ test('forest wets land only and makes temperate forest at 12 °C', () => {
   }
 });
 
-test('meteor digs 800 m at the centre and raises the rim', () => {
+test('meteor digs 2500 m at the centre and raises the rim', () => {
   const p = fresh(), c = find(p, (i) => p.elevation[i] > 500), before = Float32Array.from(p.elevation);
   const ids = applyCommand(grid, p, { tool: 'meteor', cell: c, radiusKm: 200 });
-  assert.ok(Math.abs(before[c] - p.elevation[c] - 800) <= 1);
+  assert.ok(Math.abs(before[c] - p.elevation[c] - 2500) <= 1);
   const rim = [...ids].filter((i) => { const d = distKm(c, i) / 200; return d >= 0.8 && d <= 1; });
   assert.ok(rim.length > 0);
-  for (const i of rim) { const dh = p.elevation[i] - before[i]; assert.ok(dh >= -1e-3 && dh <= 200 + 1e-3); }
+  for (const i of rim) { const dh = p.elevation[i] - before[i]; assert.ok(dh >= -1e-3 && dh <= 400 + 1e-3); }
 });
 
 test('brush on a pentagon cell is exactly the disc', () => {

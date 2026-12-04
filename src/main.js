@@ -1,4 +1,6 @@
 import { createScene } from './render/scene.js';
+import { mountToolbar } from './ui/toolbar.js';
+import { mountInspector } from './ui/inspector.js';
 
 const view = createScene(document.getElementById('view'));
 const worker = new Worker(new URL('./sim/worker.js', import.meta.url), { type: 'module' });
@@ -22,7 +24,12 @@ worker.onmessage = ({ data: m }) => {
   }
 };
 
+const ui = document.getElementById('ui');
+const inspector = mountInspector(ui);
+mountToolbar(ui, { send: (cmd) => app.send(cmd), scene: view, onInspect: (cell) => inspector.show(cell, app.planet) });
+
 window.__app = app;
 window.__view = view;
-app.generate(Math.floor(Math.random() * 1e9));
+const urlSeed = Number(new URLSearchParams(location.search).get('seed'));
+app.generate(Number.isInteger(urlSeed) && urlSeed > 0 ? urlSeed : Math.floor(Math.random() * 1e9));
 window.__booted = true;

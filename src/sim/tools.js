@@ -1,6 +1,6 @@
 import { RADIUS_KM, recomputeCells, computeRivers } from './planet.js';
 
-const RAISE_M = 300, CRATER_M = 800, RIM_M = 200, FOREST_RAIN = 0.7;
+const RAISE_M = 300, CRATER_M = 2500, RIM_M = 400, FOREST_RAIN = 0.7;
 const smooth = (t) => t * t * (3 - 2 * t);
 
 // Cells within radiusKm (great-circle) of center, found by BFS; weight falls off smoothly to 0 at the edge.

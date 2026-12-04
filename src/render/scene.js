@@ -102,6 +102,7 @@ export function createScene(canvas) {
       });
       globe.update(msg);
     },
+    canvas,
     pick,
     altitudeKm: () => altitude() * RADIUS_KM,
     flash,
